@@ -7,22 +7,13 @@
 : "${WEB_CONCURRENCY:=}"                  # If empty, we auto-calc below
 : "${UVICORN_EXTRA:=}"                    # Extra flags, e.g. "--http h11" or "--lifespan on"
 
-echo "[bento_wes] [entrypoint] Starting services"
-
 # ---------- Log levels ----------
-celery_log_level="INFO"
 uvicorn_log_level="info"
 dev_reload_flag=""
 if [[ "${BENTO_DEBUG:-}" == "true" || "${BENTO_DEBUG:-}" == "True" || "${BENTO_DEBUG:-}" == "1" ]]; then
-  celery_log_level="DEBUG"
   uvicorn_log_level="debug"
   dev_reload_flag="--reload"
 fi
-
-# ---------- Celery worker ----------
-echo "[bento_wes] [entrypoint] Starting Celery worker"
-celery --app bento_wes.celery worker --loglevel="${celery_log_level}" &
-CELERY_PID=$!
 
 # ---------- Worker count (ASGI) ----------
 if [[ -z "${WEB_CONCURRENCY}" ]]; then
@@ -31,19 +22,8 @@ if [[ -z "${WEB_CONCURRENCY}" ]]; then
   WEB_CONCURRENCY="$(( 2 * CPU_COUNT + 1 ))"
 fi
 
-# ---------- Graceful shutdown ----------
-terminate() {
-  echo "[bento_wes] [entrypoint] Terminating..."
-  if kill -0 "${CELERY_PID}" 2>/dev/null; then
-    kill -TERM "${CELERY_PID}" || true
-    wait "${CELERY_PID}" || true
-  fi
-  exit 143
-}
-trap terminate TERM INT
-
 # ---------- FastAPI (ASGI) with Uvicorn ----------
-echo "[bento_wes] [entrypoint] Starting Uvicorn (factory: ${APP_FACTORY})"
+echo "[bento_wes] [run.bash] Starting Uvicorn (factory: ${APP_FACTORY})"
 exec python -Xfrozen_modules=off -m uvicorn "${APP_FACTORY}" \
   --factory \
   --host "${HOST}" \
@@ -54,4 +34,3 @@ exec python -Xfrozen_modules=off -m uvicorn "${APP_FACTORY}" \
   --proxy-headers \
   ${dev_reload_flag} \
   ${UVICORN_EXTRA}
- 

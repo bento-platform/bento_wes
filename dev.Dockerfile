@@ -118,9 +118,10 @@ COPY README.md .
 RUN poetry config virtualenvs.create false && \
     poetry --no-cache install --no-root
 
-# Copy in the entrypoint & run script so we have somewhere to start
+# Copy in the entrypoint & run scripts so we have somewhere to start
 COPY entrypoint.bash .
 COPY run.dev.bash .
+COPY run.celery.dev.bash .
 
 # Tell the service that we're running a local development container
 ENV BENTO_CONTAINER_LOCAL=true
@@ -139,4 +140,6 @@ COPY --from=ensemblorg/ensembl-vep:release_112.0 /usr/share/perl/5.34.0/CPAN /op
 COPY --from=ensemblorg/ensembl-vep:release_112.0 /opt/vep /opt/vep
 
 ENTRYPOINT [ "bash", "./entrypoint.bash" ]
+
+# By default, start the API server. To start the Celery worker, override the CMD.
 CMD [ "bash", "./run.dev.bash" ]

@@ -15,34 +15,10 @@ set -euo pipefail
 mkdir -p /wes/tmp
 
 # ---------- Log levels ----------
-celery_log_level="INFO"
 uvicorn_log_level="info"
 if [[ "${BENTO_DEBUG:-}" == "true" || "${BENTO_DEBUG:-}" == "True" || "${BENTO_DEBUG:-}" == "1" ]]; then
-  celery_log_level="DEBUG"
   uvicorn_log_level="debug"
 fi
-
-# ---------- Celery worker ----------
-echo "[bento_wes] [entrypoint-dev] Starting Celery worker"
-watchfiles \
-  --filter python \
-  --ignore-path .venv \
-  --ignore-path /wes/tmp \
-  --target-type command \
-  "celery -q -A bento_wes.celery worker --loglevel=${celery_log_level} --pool=solo" \
-  /wes &
-CELERY_PID=$!
-
-# ---------- Graceful shutdown ----------
-terminate() {
-  echo "[bento_wes] [entrypoint-dev] Terminating..."
-  if kill -0 "${CELERY_PID}" 2>/dev/null; then
-    kill -TERM "${CELERY_PID}" || true
-    wait "${CELERY_PID}" || true
-  fi
-  exit 143
-}
-trap terminate TERM INT
 
 # ---------- ASGI server (Uvicorn --factory + debugpy) ----------
 echo "[bento_wes] [entrypoint-dev] Starting Uvicorn (factory: ${APP_FACTORY}, reload enabled)"

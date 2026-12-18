@@ -1,2 +1,0 @@
-include bento_wes/schema.sql
-include bento_wes/package.cfg
