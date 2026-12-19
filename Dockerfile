@@ -111,6 +111,7 @@ RUN poetry config virtualenvs.create false && \
 COPY bento_wes bento_wes
 COPY entrypoint.bash .
 COPY run.bash .
+COPY run.celery.bash .
 COPY LICENSE .
 COPY README.md .
 
@@ -131,4 +132,6 @@ COPY --from=ensemblorg/ensembl-vep:release_112.0 /usr/share/perl/5.34.0/CPAN /op
 COPY --from=ensemblorg/ensembl-vep:release_112.0 /opt/vep /opt/vep
 
 ENTRYPOINT [ "bash", "./entrypoint.bash" ]
+
+# By default, start the API server. To start the Celery worker, override the CMD.
 CMD [ "bash", "./run.bash" ]
